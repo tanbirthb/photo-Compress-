@@ -1,0 +1,576 @@
+<index.html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>THB Editz - Photo Compressor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        /* General Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(to right, #0f2027, #203a43, #2c5364);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            color: #00ffd5;
+        }
+
+        header p {
+            font-size: 1rem;
+            color: #ccc;
+        }
+
+        /* Upload and Controls Container */
+        .controls-container {
+            background: #ffffff10;
+            border: 2px dashed #00ffd5;
+            padding: 40px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            text-align: center;
+        }
+
+        .controls-container input[type="file"] {
+            display: none;
+        }
+
+        .controls-container label {
+            display: inline-block;
+            padding: 12px 24px;
+            background-color: #00ffd5;
+            color: #000;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s ease;
+        }
+
+        .controls-container label:hover {
+            background-color: #00c9a7;
+        }
+        
+        .option-group {
+            width: 100%;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-group label {
+            background: none;
+            cursor: default;
+            color: #00ffd5;
+            font-weight: normal;
+            font-size: 0.9rem;
+            padding: 0;
+        }
+        
+        .option-group select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #00ffd5;
+            background-color: #203a43;
+            color: #fff;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            background: #2c5364;
+            outline: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #00ffd5;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #00ffd5;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .compress-btn, .download-btn {
+            padding: 12px 24px;
+            background-color: #00ffd5;
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            width: 100%;
+            max-width: 200px;
+        }
+        
+        .download-btn {
+            background-color: #00c9a7;
+        }
+
+        .compress-btn:hover, .download-btn:hover {
+            background-color: #00b395;
+        }
+
+        .file-info {
+            font-size: 0.9rem;
+            color: #ccc;
+            text-align: center;
+            width: 100%;
+        }
+
+        .loading-text {
+            color: #00ffd5;
+            font-size: 1rem;
+            display: none;
+            margin-top: 10px;
+        }
+
+        /* Image Comparison Section - Full Screen */
+        .image-compare-container {
+            position: relative;
+            width: 100%;
+            flex-grow: 1; /* Allows it to take up remaining vertical space */
+            margin-top: 40px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            display: none; /* Hide until images are ready */
+            transition: opacity 0.5s ease;
+            height: 60vh; /* Use viewport height for a larger view */
+            display: flex; /* Using flexbox for side-by-side layout */
+            overflow: hidden;
+        }
+        
+        @media (max-width: 768px) {
+            .image-compare-container {
+                flex-direction: column; /* Stack on smaller screens */
+                height: 70vh; /* Give more height to the single stacked image view */
+            }
+        }
+        
+        .image-part {
+            position: relative;
+            width: 50%; /* Each part takes half the width */
+            height: 100%;
+        }
+
+        @media (max-width: 768px) {
+            .image-part {
+                width: 100%; /* Full width on mobile */
+                height: 50%; /* Each part takes half the height */
+            }
+        }
+
+        .image-part img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* Contain the image within the space */
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none; /* Prevent dragging on images */
+        }
+        
+        .image-part .label {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background-color: rgba(0, 0, 0, 0.5);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            z-index: 5;
+        }
+        
+        .divider {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 6px;
+            height: 100%;
+            background-color: #fff;
+            cursor: ew-resize;
+            z-index: 10;
+        }
+
+        .divider::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            background-color: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .info-box {
+            background: #ffffff10;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            width: 100%;
+            max-width: 400px;
+            display: none;
+            text-align: left;
+        }
+
+        .info-box h2 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+
+        .info-box p {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>THB EDITZ</h1>
+        <p>Compress your photos in seconds</p>
+    </header>
+
+    <div class="controls-container">
+        <label for="fileUpload">Choose Photo</label>
+        <input type="file" id="fileUpload" accept="image/*" />
+        <span class="file-info" id="fileName">No file chosen</span>
+
+        <div class="option-group">
+            <label for="compressionMode">Compression Mode:</label>
+            <select id="compressionMode">
+                <option value="quality">Compress by %</option>
+                <option value="size">Compress to MB</option>
+            </select>
+        </div>
+        
+        <div id="qualityControls" class="option-group">
+            <label for="qualitySlider">Compression Quality: <span id="qualityValue">80</span>%</label>
+            <input type="range" id="qualitySlider" min="10" max="100" value="80" />
+        </div>
+
+        <div id="sizeControls" class="option-group" style="display: none;">
+            <label for="targetSize">Target Size (MB):</label>
+            <select id="targetSize">
+                <option value="0.5">0.5 MB</option>
+                <option value="1" selected>1 MB</option>
+                <option value="2">2 MB</option>
+                <option value="5">5 MB</option>
+                <option value="10">10 MB</option>
+            </select>
+        </div>
+        
+        <button class="compress-btn" id="compressBtn">Compress Photo</button>
+        <span class="loading-text" id="loadingText">Compressing...</span>
+    </div>
+
+    <div class="info-box" id="infoBox">
+        <h2>Compression Results</h2>
+        <p id="originalSize">Original Size: </p>
+        <p id="compressedSize">Compressed Size: </p>
+        <p id="sizeReduction">Size Reduction: </p>
+    </div>
+
+    <div class="image-compare-container" id="imageCompareContainer" style="display: none;">
+        <div class="image-part" id="originalPart">
+            <img id="originalImage" alt="Original Photo" />
+            <span class="label">Original</span>
+        </div>
+        <div class="image-part" id="compressedPart">
+            <img id="compressedImage" alt="Compressed Photo" />
+            <span class="label">Compressed</span>
+        </div>
+        <div class="divider"></div>
+    </div>
+
+    <script>
+        // Get references to the HTML elements
+        const fileUpload = document.getElementById('fileUpload');
+        const compressBtn = document.getElementById('compressBtn');
+        const fileNameSpan = document.getElementById('fileName');
+        const loadingText = document.getElementById('loadingText');
+        const compressionModeSelect = document.getElementById('compressionMode');
+        const qualityControls = document.getElementById('qualityControls');
+        const qualitySlider = document.getElementById('qualitySlider');
+        const qualityValueSpan = document.getElementById('qualityValue');
+        const sizeControls = document.getElementById('sizeControls');
+        const targetSizeSelect = document.getElementById('targetSize');
+        const infoBox = document.getElementById('infoBox');
+        const originalSizeElem = document.getElementById('originalSize');
+        const compressedSizeElem = document.getElementById('compressedSize');
+        const sizeReductionElem = document.getElementById('sizeReduction');
+        const imageCompareContainer = document.getElementById('imageCompareContainer');
+        const originalImage = document.getElementById('originalImage');
+        const compressedImage = document.getElementById('compressedImage');
+        const divider = document.querySelector('.divider');
+        const originalPart = document.getElementById('originalPart');
+        const compressedPart = document.getElementById('compressedPart');
+        
+        let originalFile = null;
+        let isDragging = false;
+
+        // Toggle visibility of controls based on selected mode
+        compressionModeSelect.addEventListener('change', (e) => {
+            if (e.target.value === 'quality') {
+                qualityControls.style.display = 'flex';
+                sizeControls.style.display = 'none';
+            } else {
+                qualityControls.style.display = 'none';
+                sizeControls.style.display = 'flex';
+            }
+        });
+        
+        // Listen for the quality slider change
+        qualitySlider.addEventListener('input', () => {
+            qualityValueSpan.textContent = qualitySlider.value;
+        });
+
+        // Listen for a file selection
+        fileUpload.addEventListener('change', (e) => {
+            originalFile = e.target.files[0];
+            if (originalFile) {
+                fileNameSpan.textContent = `Selected: ${originalFile.name}`;
+                infoBox.style.display = 'none';
+                imageCompareContainer.style.display = 'none';
+                compressBtn.disabled = false;
+            } else {
+                fileNameSpan.textContent = 'No file chosen';
+                compressBtn.disabled = true;
+            }
+        });
+
+        // Function to compress image with a specific quality
+        const compressImageByQuality = (img, quality) => {
+            return new Promise((resolve) => {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+
+                let width = img.width;
+                let height = img.height;
+                const maxWidth = 1024;
+                const maxHeight = 1024;
+
+                if (width > height) {
+                    if (width > maxWidth) {
+                        height *= maxWidth / width;
+                        width = maxWidth;
+                    }
+                } else {
+                    if (height > maxHeight) {
+                        width *= maxHeight / height;
+                        height = maxHeight;
+                    }
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+                ctx.drawImage(img, 0, 0, width, height);
+
+                canvas.toBlob((blob) => {
+                    resolve(blob);
+                }, 'image/jpeg', quality);
+            });
+        };
+
+        // Binary search to find the optimal quality for a target size
+        const findOptimalQualityForSize = async (img, targetBytes) => {
+            let low = 0;
+            let high = 1;
+            let quality = 0.8;
+            let compressedBlob = null;
+            let iteration = 0;
+            const maxIterations = 10;
+            const tolerance = 10000; // 10 KB tolerance
+
+            while (iteration < maxIterations) {
+                compressedBlob = await compressImageByQuality(img, quality);
+                const size = compressedBlob.size;
+
+                if (Math.abs(size - targetBytes) < tolerance) {
+                    break;
+                }
+
+                if (size > targetBytes) {
+                    high = quality;
+                    quality = (low + high) / 2;
+                } else {
+                    low = quality;
+                    quality = (low + high) / 2;
+                }
+                iteration++;
+            }
+            return compressedBlob;
+        };
+
+        // Listen for the compress button click
+        compressBtn.addEventListener('click', async () => {
+            if (originalFile) {
+                loadingText.style.display = 'block';
+                compressBtn.disabled = true;
+                infoBox.style.display = 'none';
+
+                const reader = new FileReader();
+                reader.onload = async (event) => {
+                    const img = new Image();
+                    img.src = event.target.result;
+
+                    img.onload = async () => {
+                        originalImage.src = img.src;
+                        
+                        let compressedBlob = null;
+                        const mode = compressionModeSelect.value;
+                        
+                        if (mode === 'quality') {
+                            const quality = qualitySlider.value / 100;
+                            compressedBlob = await compressImageByQuality(img, quality);
+                        } else if (mode === 'size') {
+                            const targetSizeMB = parseFloat(targetSizeSelect.value);
+                            const targetSizeBytes = targetSizeMB * 1024 * 1024;
+                            compressedBlob = await findOptimalQualityForSize(img, targetSizeBytes);
+                        }
+                        
+                        if (compressedBlob) {
+                            const compressedFile = new File([compressedBlob], `compressed_${originalFile.name}`, {
+                                type: originalFile.type,
+                                lastModified: Date.now()
+                            });
+
+                            compressedImage.src = URL.createObjectURL(compressedFile);
+                            
+                            const originalSizeKB = (originalFile.size / 1024).toFixed(2);
+                            const compressedSizeKB = (compressedFile.size / 1024).toFixed(2);
+                            const reduction = (((originalFile.size - compressedFile.size) / originalFile.size) * 100).toFixed(2);
+
+                            originalSizeElem.textContent = `Original Size: ${originalSizeKB} KB`;
+                            compressedSizeElem.textContent = `Compressed Size: ${compressedSizeKB} KB`;
+                            sizeReductionElem.textContent = `Size Reduction: ${reduction}%`;
+                            
+                            loadingText.style.display = 'none';
+                            compressBtn.disabled = false;
+                            infoBox.style.display = 'block';
+                            imageCompareContainer.style.display = 'flex'; // Use flex to show
+
+                            // Reset slider to center
+                            divider.style.left = '50%';
+                            originalPart.style.width = '50%';
+                            compressedPart.style.width = '50%';
+                            
+                            const downloadBtn = document.createElement('button');
+                            downloadBtn.textContent = 'Download Compressed Photo';
+                            downloadBtn.className = 'download-btn';
+                            downloadBtn.onclick = () => {
+                                const downloadLink = document.createElement('a');
+                                downloadLink.href = URL.createObjectURL(compressedFile);
+                                downloadLink.download = compressedFile.name;
+                                document.body.appendChild(downloadLink);
+                                downloadLink.click();
+                                document.body.removeChild(downloadLink);
+                            };
+
+                            const existingDownloadBtn = document.querySelector('.download-btn');
+                            if(existingDownloadBtn) {
+                                existingDownloadBtn.remove();
+                            }
+                            document.querySelector('.controls-container').appendChild(downloadBtn);
+
+                        } else {
+                            loadingText.style.display = 'none';
+                            compressBtn.disabled = false;
+                            console.error("Failed to compress image. Please try a different file.");
+                        }
+                    };
+                };
+                reader.readAsDataURL(originalFile);
+            }
+        });
+        
+        // Mouse and touch event listeners for the divider
+        function moveDivider(e) {
+            if (!isDragging) return;
+            let clientX = e.clientX;
+            if (e.touches && e.touches.length > 0) {
+                clientX = e.touches[0].clientX;
+            }
+
+            let containerRect = imageCompareContainer.getBoundingClientRect();
+            let x = clientX - containerRect.left;
+            let percent = (x / containerRect.width) * 100;
+            
+            percent = Math.max(0, Math.min(100, percent));
+            
+            divider.style.left = `${percent}%`;
+            originalPart.style.width = `${percent}%`;
+            compressedPart.style.width = `${100 - percent}%`;
+        }
+        
+        divider.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            e.preventDefault();
+        });
+        
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        document.addEventListener('mousemove', moveDivider);
+        
+        // Touch events for mobile
+        divider.addEventListener('touchstart', (e) => {
+            isDragging = true;
+            e.preventDefault();
+        });
+
+        document.addEventListener('touchend', () => {
+            isDragging = false;
+        });
+
+        document.addEventListener('touchmove', moveDivider);
+    </script>
+</body>
+</html>
